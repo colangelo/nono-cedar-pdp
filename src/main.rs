@@ -156,7 +156,7 @@ async fn run_serve(config_path: &std::path::Path) -> Result<(), String> {
     // decides every approval this daemon will ever make. An `Err` here is a
     // refusal to serve; the warnings are advisory and deliberately loud. Both
     // checks are narrower than they look — see `isolation`'s module docs and
-    // README "Keep the policy directory out of the sandbox".
+    // docs/guide/security.md "Keep the policy directory out of the sandbox".
     let cwd = match std::env::current_dir() {
         Ok(cwd) => Some(cwd),
         Err(e) => {

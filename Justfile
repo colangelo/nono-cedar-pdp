@@ -42,7 +42,7 @@ mint-cert dir="~/.config/nono-cedar-pdp/tls":
     command -v mkcert >/dev/null || {
       echo "FAIL: mkcert is not installed." >&2
       echo "  brew install mkcert && mkcert -install    # the second needs an admin password" >&2
-      echo "  Or follow the openssl fallback in README.md — which needs the same admin" >&2
+      echo "  Or follow the openssl fallback in docs/guide/https.md — which needs the same admin" >&2
       echo "  step, because a leaf is only trusted through a CA that is a trust ANCHOR." >&2
       exit 1
     }
@@ -93,7 +93,7 @@ mint-cert dir="~/.config/nono-cedar-pdp/tls":
     echo '    "url": "https://127.0.0.1:8181/v1/approve"'
     echo
     echo '(`localhost` resolves ::1 before 127.0.0.1 on macOS, so a squatter on the'
-    echo " other loopback address answers every localhost request. README.md has the"
+    echo " other loopback address answers every localhost request. docs/guide/https.md has the"
     echo " long version, and what TLS does not buy.)"
 
 # Copy the starter pack into policy_dir; never overwrites.
@@ -217,7 +217,7 @@ smoke:
 
     # Assert the rule rather than asserting it in prose: no write grant in the
     # resolved profile may contain the policy dir or the audit log. This is the
-    # same procedure the README gives an operator for their own profile. It reads
+    # same procedure docs/guide/security.md gives an operator for their own profile. It reads
     # the *generated* profile, which is the one the run actually uses.
     nono profile validate "$PROFILE" >/dev/null
     echo "--- the profile's write grants must not reach the PDP's own state"
@@ -338,7 +338,7 @@ smoke-tls:
     # healthy while every request went to the squatter.
     #
     # The worktree grant is the same one `just smoke` carries and for the same
-    # reason (#32): in a `wt` worktree `.git` is a pointer *file* and the real git
+    # reason (#32): in a git worktree `.git` is a pointer *file* and the real git
     # directory lives under the primary checkout, outside every grant this profile
     # makes, so git fails with `fatal: not a git repository` and exit 128 — after
     # the PDP has already correctly answered. It has to go in the command policy,
@@ -398,7 +398,7 @@ smoke-tls:
     # write sweep above would pass a profile granting read on the whole TLS
     # directory in silence — and a read grant is exactly what the jq edits in this
     # recipe add. `test("read")` matches `readwrite` too, deliberately. This is the
-    # command README's "What TLS does not buy" sends an operator to run against
+    # command docs/guide/security.md gives sends an operator to run against
     # their own profile, run here against the one this recipe generated.
     echo "--- and the private key must be outside every READ grant"
     for granted in $(nono profile show "$PROFILE" --format manifest \

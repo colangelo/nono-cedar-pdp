@@ -25,12 +25,18 @@
 // `== "<sub>"` covers the bare subcommand; `like "<sub> *"` covers it with
 // arguments. `like "<sub>*"` would be wrong — it also matches `statuses`, and a
 // future git subcommand starting with a read-only name would inherit the permit.
+//
+// Two agents get it: Claude Code and Pi (#35, the Pi wrap). A Cedar scope holds
+// one entity, so the agent test sits in the `when` clause, which keeps ONE rule
+// rather than a copy per agent that could drift. Any other mapped agent still
+// gets the default deny.
 @id("git-read-only")
 permit (
-  principal in Nono::Agent::"claude-code",
+  principal,
   action == Nono::Action::"launchCommand",
   resource
 ) when {
+  (principal in Nono::Agent::"claude-code" || principal in Nono::Agent::"pi") &&
   resource.command == "git" &&
   (resource.argv_tail == "status" || resource.argv_tail like "status *" ||
    resource.argv_tail == "diff"   || resource.argv_tail like "diff *"   ||

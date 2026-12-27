@@ -18,6 +18,7 @@ const FIXTURES: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures");
 fn config() -> Config {
     let mut agents = BTreeMap::new();
     agents.insert("cedar".to_string(), "claude-code".to_string());
+    agents.insert("cedar-pi".to_string(), "pi".to_string());
     Config {
         bind: "127.0.0.1:8181".parse().unwrap(),
         policy_dir: PathBuf::from(POLICY_DIR),
@@ -288,6 +289,66 @@ fn history_rewrites_are_denied() {
             .contains(&"10-git:no-history-rewrites".to_string()),
         "{decision:?}"
     );
+}
+
+/// Pi is the second agent the pack serves (#35, the Pi wrap on nono 0.81.0). Measured
+/// before the fix, a real `nono run` of Pi mapped to `pi` got the default deny for
+/// `git status`, because the read-only permit named only `claude-code`.
+#[test]
+fn pi_gets_the_same_read_only_git() {
+    for args in [
+        vec![SHIM_GIT, "status"],
+        vec![SHIM_GIT, "status", "--short"],
+        vec![SHIM_GIT, "diff", "--stat"],
+        vec![SHIM_GIT, "log", "-n", "5"],
+        vec![SHIM_GIT, "show", "HEAD"],
+    ] {
+        let decision = decide(&command_body("cedar-pi", "session", &args));
+        assert!(decision.allow, "{args:?} -> {decision:?}");
+        assert_eq!(
+            decision.matched,
+            vec!["10-git:git-read-only".to_string()],
+            "{args:?}"
+        );
+    }
+}
+
+/// The forbids are not keyed on an agent, so a second agent must not weaken them.
+#[test]
+fn pi_is_denied_history_rewrites_and_the_config_flag_exploit() {
+    let push = decide(&command_body(
+        "cedar-pi",
+        "session",
+        &[SHIM_GIT, "push", "--force", "origin", "main"],
+    ));
+    assert!(!push.allow, "{push:?}");
+    assert!(
+        push.matched
+            .contains(&"10-git:no-history-rewrites".to_string()),
+        "{push:?}"
+    );
+    let exploit = decide(&command_body(
+        "cedar-pi",
+        "session",
+        &[SHIM_GIT, "-c", "core.fsmonitor=touch /tmp/x", "status"],
+    ));
+    assert!(!exploit.allow, "{exploit:?}");
+}
+
+/// Adding `pi` must not widen the permit to every agent: one that is mapped but
+/// named in no permit still gets the default deny.
+#[test]
+fn a_mapped_agent_the_pack_does_not_name_gets_no_read_only_git() {
+    let mut config = config();
+    config
+        .agents
+        .insert("cedar-other".to_string(), "other-agent".to_string());
+    let schema = cedar::schema::load().unwrap();
+    let engine = cedar::engine::Engine::bootstrap(schema, PathBuf::from(POLICY_DIR)).unwrap();
+    let body = command_body("cedar-other", "session", &[SHIM_GIT, "status"]);
+    let decision = engine.evaluate(&nono_webhook::parse(&body, &config).unwrap());
+    assert!(!decision.allow, "{decision:?}");
+    assert!(decision.matched.is_empty(), "{decision:?}");
 }
 
 /// An approval-backend name that is not in the `[agents]` map resolves to

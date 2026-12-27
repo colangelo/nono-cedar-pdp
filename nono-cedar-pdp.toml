@@ -2,7 +2,7 @@
 # working tree: the policy directory is hot-reloaded, so write access to it is
 # write access to every decision this daemon makes, and the audit log is the
 # record of what was decided. Neither may sit anywhere a nono profile grants a
-# sandboxed agent write access — README "Keep the policy directory out of the
+# sandboxed agent write access — docs/guide/security.md "Keep the policy directory out of the
 # sandbox" has the procedure for checking your own profile against that rule.
 #
 # `just install-policies` copies the starter pack into policy_dir.

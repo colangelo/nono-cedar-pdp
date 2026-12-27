@@ -75,7 +75,7 @@ rustls-platform-verifier = "0.7.0"
 rustls-pemfile = "2.2.0"
 
 [dev-dependencies]
-nono = { version = "0.69.0", default-features = false }
+nono = { version = "0.81.0", default-features = false }
 tower = { version = "0.5", features = ["util"] }
 tempfile = "3"
 

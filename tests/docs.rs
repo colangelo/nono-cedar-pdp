@@ -1,4 +1,4 @@
-//! Guards on the two documents an operator actually acts on: `README.md` and the
+//! Guards on what an operator actually acts on: `README.md` with `docs/guide/`, and the
 //! example nono profile.
 //!
 //! These exist because the documentation rotted in exactly the way an untested
@@ -15,7 +15,28 @@
 //! reproduces the one rule that validator applies to a backend reference.
 #![allow(clippy::unwrap_used, clippy::panic)]
 
-const README: &str = include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/README.md"));
+/// The operator's documentation: the README and the guide pages it links to, as one text.
+/// The assertions are about what the documentation says, not about which page says it.
+const DOCS: &str = concat!(
+    include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/README.md")),
+    "\n",
+    include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/docs/guide/operating.md"
+    )),
+    "\n",
+    include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/docs/guide/writing-policies.md"
+    )),
+    "\n",
+    include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/docs/guide/security.md"
+    )),
+    "\n",
+    include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/docs/guide/https.md")),
+);
 const PROFILE: &str = include_str!(concat!(
     env!("CARGO_MANIFEST_DIR"),
     "/examples/cedar-pdp-smoke.json"
@@ -37,7 +58,7 @@ fn profile_backends() -> serde_json::Map<String, serde_json::Value> {
 fn documented_rollout_backends() -> Vec<String> {
     let mut rows = Vec::new();
     let mut in_table = false;
-    for line in README.lines() {
+    for line in DOCS.lines() {
         let trimmed = line.trim();
         if !in_table {
             let header = trimmed.replace(' ', "").to_lowercase();
@@ -94,7 +115,7 @@ fn every_documented_rollout_backend_is_defined_in_the_example_profile() {
     // inside JSON snippets.
     for name in backends.keys() {
         assert!(
-            README.contains(name.as_str()),
+            DOCS.contains(name.as_str()),
             "the example profile defines backend {name:?} that the README never \
              mentions"
         );
@@ -163,7 +184,7 @@ fn the_documented_chain_postures_have_the_modes_the_table_promises() {
 fn the_readme_snippet_defines_the_same_backends_as_the_shipped_profile() {
     let mut snippet = None;
     let mut current: Option<String> = None;
-    for line in README.lines() {
+    for line in DOCS.lines() {
         match (line.trim_start().starts_with("```"), &mut current) {
             (true, None) => current = Some(String::new()),
             (true, Some(block)) => {
@@ -226,7 +247,7 @@ fn the_readme_snippet_defines_the_same_backends_as_the_shipped_profile() {
 /// were in the same state. Zero is the guidance gone; more than one means the needle
 /// no longer names one passage, so narrow it to a phrase only that passage has.
 #[test]
-fn the_documented_caveats_and_risks_are_still_in_the_readme() {
+fn the_documented_caveats_and_risks_are_still_documented() {
     for (scenario, needle) in [
         // Argument-matching guidance: membership for flags, an anchored argv_tail
         // test for the subcommand, and wildcard-leading globs in forbid only.
@@ -435,10 +456,10 @@ fn the_documented_caveats_and_risks_are_still_in_the_readme() {
         // Matched against the README with every whitespace run collapsed, so
         // re-wrapping a paragraph is not a test failure — only deleting the guidance
         // is.
-        let hits = flowed(README).matches(&flowed(needle)).count();
+        let hits = flowed(DOCS).matches(&flowed(needle)).count();
         assert_eq!(
             hits, 1,
-            "README.md documents {scenario:?} in {hits} places (looked for \
+            "the documentation has {scenario:?} in {hits} places (looked for \
              {needle:?}). Zero means the guidance is gone. More than one means this \
              needle no longer pins the passage it names — the passage can be deleted \
              whole and the other match keeps this test green — so narrow it to a \
@@ -455,7 +476,7 @@ fn flowed(text: &str) -> String {
 /// The fenced block whose body contains `needle`, without its fence lines.
 fn fenced_block_containing(needle: &str) -> String {
     let mut current: Option<String> = None;
-    for line in README.lines() {
+    for line in DOCS.lines() {
         match (line.trim_start().starts_with("```"), &mut current) {
             (true, None) => current = Some(String::new()),
             (true, Some(block)) => {
@@ -471,7 +492,7 @@ fn fenced_block_containing(needle: &str) -> String {
             (false, None) => {}
         }
     }
-    panic!("no fenced block in README.md contains {needle:?}");
+    panic!("no fenced block in the documentation contains {needle:?}");
 }
 
 /// The `openssl` fallback for operators without `mkcert` — **run**, not read.

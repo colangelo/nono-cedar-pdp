@@ -134,10 +134,21 @@ fn filesystem_capability_requests_are_unsupported() {
 /// .send(body)
 /// ```
 ///
+/// **Re-read at nono 0.81.0** (the published `nono-cli-0.81.0` crate,
+/// `src/approval_runtime.rs`). The unsigned contract this daemon speaks is
+/// `request_unsigned` (line 332). Its POST still sends `Content-Type: application/json`
+/// (line 339) and `User-Agent: nono-cli/<version>`, and it adds one header,
+/// `X-Nono-Timeout-Secs` (line 344), the backend timeout in whole seconds. The gate does
+/// not read that header, so it changes nothing here. 0.81.0 also has a signed contract
+/// (`auth: "platform"`, for enrolled clients). Its per-hop path (lines 505–528) sends a
+/// POST with the same content type, or a poll `GET` with no `Content-Type`. That path is
+/// not this daemon's contract: it needs `nono platform enroll` and an endpoint that
+/// verifies the `X-Nono-*` signature headers.
+///
 /// **That client is not reachable from the dev-dependency, so the header values
 /// themselves cannot be asserted.** `nono` is the sandboxing *library* (dev-only, per
 /// ADR-001); the webhook POST lives in the `nono-cli` binary crate, which publishes no
-/// library target. `nono 0.69.0` exposes the approval *types* the tests above
+/// library target. `nono 0.81.0` (as 0.69.0 before it) exposes the approval *types* the tests above
 /// round-trip and no HTTP client, no `reqwest` builder and no header constant of any
 /// kind — verified by grepping the vendored crate source for `Content-Type` and
 /// `User-Agent`, which match nothing. Rather than skip silently, this pins the three
@@ -157,8 +168,8 @@ fn filesystem_capability_requests_are_unsupported() {
 /// content-type would fail it with a 415 and no audit line, and the recipe additionally
 /// greps the resulting audit line for `"user_agent":"nono-cli/`. Both halves are
 /// therefore empirically checked once per smoke run — verified on nono 0.69.0, whose
-/// lines read `"user_agent":"nono-cli/0.69.0"` — while this test is what fails in CI
-/// on a version bump alone.
+/// lines read `"user_agent":"nono-cli/0.69.0"`, and again on 0.81.0 — while this test
+/// is what fails in CI on a version bump alone.
 ///
 /// The `User-Agent` is recorded as evidence only (design D5) and nothing depends on
 /// its value, so there is nothing to fail closed if it changes.
@@ -166,9 +177,9 @@ fn filesystem_capability_requests_are_unsupported() {
 fn the_webhook_header_contract_is_pinned_to_the_nono_version_it_was_read_from() {
     const MANIFEST: &str = include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/Cargo.toml"));
     assert!(
-        MANIFEST.contains(r#"nono = { version = "0.69.0""#),
-        "the nono dev-dependency moved off 0.69.0. The decide endpoint's header gate \
-         requires the `Content-Type: application/json` that nono 0.69.0's webhook \
+        MANIFEST.contains(r#"nono = { version = "0.81.0""#),
+        "the nono dev-dependency moved off 0.81.0. The decide endpoint's header gate \
+         requires the `Content-Type: application/json` that nono 0.81.0's webhook \
          client sends from crates/nono-cli/src/approval_runtime.rs — re-read that \
          file's `.header(...)` calls before bumping, because a client that stopped \
          sending the header would have every decision refused with 415"
