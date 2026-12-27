@@ -1,7 +1,14 @@
-# nono-cedar-pdp
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/nono-cedar-pdp-header-dark.svg">
+    <img src="assets/nono-cedar-pdp-header-light.svg" height="96" alt="nono-cedar-pdp">
+  </picture>
+</p>
 
-Write the approval rules for your sandboxed AI agents as [Cedar](https://www.cedarpolicy.com/) policies, and let
-[nono](https://nono.sh) enforce them.
+<p align="center">
+  Write the approval rules for your sandboxed AI agents as <a href="https://www.cedarpolicy.com/">Cedar</a> policies,
+  and let <a href="https://nono.sh">nono</a> enforce them.
+</p>
 
 nono runs an agent in a kernel sandbox (Seatbelt on macOS, Landlock on Linux). For the commands and API calls you mark for
 approval, it asks a webhook: *may this run?* nono-cedar-pdp is that webhook, a small local daemon. It answers from the
@@ -27,7 +34,7 @@ git clone https://github.com/colangelo/nono-cedar-pdp
 cd nono-cedar-pdp
 cargo install --path . --locked
 
-just install-policies                                   # the starter policies, into ~/.config/nono-cedar-pdp/policies
+just install-policies    # the starter policies
 cp nono-cedar-pdp.toml ~/.config/nono-cedar-pdp/
 ```
 
@@ -48,15 +55,19 @@ write to, often `~/.config` on Linux, run `chmod go-w` on that folder.
 Start the daemon:
 
 ```bash
-nono-cedar-pdp validate --config ~/.config/nono-cedar-pdp/nono-cedar-pdp.toml   # loads and checks the policies
-nono-cedar-pdp serve --config ~/.config/nono-cedar-pdp/nono-cedar-pdp.toml      # listens on 127.0.0.1:8181
+# load and check the policies
+nono-cedar-pdp validate --config ~/.config/nono-cedar-pdp/nono-cedar-pdp.toml
+# listen on 127.0.0.1:8181
+nono-cedar-pdp serve --config ~/.config/nono-cedar-pdp/nono-cedar-pdp.toml
 ```
 
 In another terminal, from the cloned folder, run two commands under the example profile:
 
 ```bash
-nono run --allow-cwd --profile examples/cedar-pdp-smoke.json -- git status        # allowed
-nono run --allow-cwd --profile examples/cedar-pdp-smoke.json -- git push --force  # denied, exit code 126
+# allowed
+nono run --allow-cwd --profile examples/cedar-pdp-smoke.json -- git status
+# denied, exit code 126
+nono run --allow-cwd --profile examples/cedar-pdp-smoke.json -- git push --force
 ```
 
 The example profile is made for Homebrew's `git` on a Mac. Elsewhere, change its `fs_read` paths: `nono run` prints what it
